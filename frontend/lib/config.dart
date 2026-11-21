@@ -10,6 +10,9 @@ class AppConfig {
     return 'http://localhost:3000/api';
   }
 
+  // Web Client ID dari Google Cloud Console (bukan client Android)
+  static const String googleServerClientId = '519701656431-rsmgs72c8qs42i442f9pp6fprhqlh1kk.apps.googleusercontent.com';
+
   static String mejaImage(String file) => 'assets/images/meja/$file';
   static String menuImage(String file) => 'assets/images/menu/$file';
   static String paketImage(String file) => 'assets/images/paket/$file';
