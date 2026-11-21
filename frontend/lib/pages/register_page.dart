@@ -4,6 +4,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'login_page.dart';
 import 'otp_page.dart';
+import 'social_login.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -157,7 +158,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             child: SocialButton(
                               letter: 'G',
                               label: 'Google',
-                              onPressed: () => showComingSoon(context, 'Daftar dengan Google'),
+                              onPressed: () => socialLogin(context, SocialProvider.google),
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -165,7 +166,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             child: SocialButton(
                               letter: 'f',
                               label: 'Facebook',
-                              onPressed: () => showComingSoon(context, 'Daftar dengan Facebook'),
+                              onPressed: () => socialLogin(context, SocialProvider.facebook),
                             ),
                           ),
                         ],

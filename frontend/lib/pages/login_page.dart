@@ -3,6 +3,7 @@ import '../services/api_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'otp_page.dart';
+import 'social_login.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -140,8 +141,7 @@ class _LoginPageState extends State<LoginPage> {
                                   child: SocialButton(
                                     letter: 'G',
                                     label: 'Google',
-                                    onPressed: () =>
-                                        showComingSoon(context, 'Masuk dengan Google'),
+                                    onPressed: () => socialLogin(context, SocialProvider.google),
                                   ),
                                 ),
                                 const SizedBox(width: 14),
@@ -150,7 +150,7 @@ class _LoginPageState extends State<LoginPage> {
                                     letter: 'f',
                                     label: 'Facebook',
                                     onPressed: () =>
-                                        showComingSoon(context, 'Masuk dengan Facebook'),
+                                        socialLogin(context, SocialProvider.facebook),
                                   ),
                                 ),
                               ],
