@@ -29,6 +29,12 @@ async function createOtp(phone) {
   return code;
 }
 
+function signToken(user) {
+  return jwt.sign({ id: user.id, phone: user.phone }, process.env.JWT_SECRET, { expiresIn: '7d' });
+}
+
+// ---------- Login nomor telepon ----------
+
 // 1. Daftar
 router.post('/register', async (req, res) => {
   try {
@@ -99,8 +105,7 @@ router.post('/verify-otp', async (req, res) => {
       [user.id, 'Login berhasil', 'Anda berhasil masuk ke akun Kenneth Resto dari perangkat ini.']
     );
 
-    const token = jwt.sign({ id: user.id, phone: user.phone }, process.env.JWT_SECRET, { expiresIn: '7d' });
-    res.json({ message: 'Verifikasi berhasil', token, user });
+    res.json({ message: 'Verifikasi berhasil', token: signToken(user), user });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -121,6 +126,115 @@ router.post('/login', async (req, res) => {
     res.json({ message: 'OTP dikirim', phone, otp_dev: code });
   } catch (err) {
     res.status(500).json({ message: err.message });
+  }
+});
+
+// ---------- Login Google dan Facebook ----------
+
+// Verifikasi ID token Google lewat endpoint resmi Google
+async function verifyGoogleToken(idToken) {
+  if (!process.env.GOOGLE_CLIENT_ID) {
+    throw new Error('Login Google belum dikonfigurasi di server');
+  }
+  const r = await fetch(
+    'https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken)
+  );
+  if (!r.ok) throw new Error('Token Google tidak valid atau sudah kedaluwarsa');
+  const info = await r.json();
+
+  if (info.aud !== process.env.GOOGLE_CLIENT_ID) {
+    throw new Error('Token Google bukan untuk aplikasi ini');
+  }
+  if (!['accounts.google.com', 'https://accounts.google.com'].includes(info.iss)) {
+    throw new Error('Penerbit token Google tidak valid');
+  }
+  const verified = info.email_verified === true || info.email_verified === 'true';
+  return { id: info.sub, name: info.name, email: verified ? info.email : null };
+}
+
+// Verifikasi access token Facebook: pastikan token milik aplikasi ini, lalu ambil profil
+async function verifyFacebookToken(accessToken) {
+  const appId = process.env.FACEBOOK_APP_ID;
+  const appSecret = process.env.FACEBOOK_APP_SECRET;
+  if (!appId || !appSecret) {
+    throw new Error('Login Facebook belum dikonfigurasi di server');
+  }
+  const appToken = `${appId}|${appSecret}`;
+
+  const dbg = await fetch(
+    'https://graph.facebook.com/debug_token?input_token=' +
+      encodeURIComponent(accessToken) +
+      '&access_token=' +
+      encodeURIComponent(appToken)
+  );
+  const d = (await dbg.json()).data;
+  if (!d || !d.is_valid || String(d.app_id) !== String(appId)) {
+    throw new Error('Token Facebook tidak valid');
+  }
+
+  const me = await fetch(
+    'https://graph.facebook.com/me?fields=id,name,email&access_token=' +
+      encodeURIComponent(accessToken)
+  );
+  const p = await me.json();
+  if (!p.id || String(p.id) !== String(d.user_id)) {
+    throw new Error('Profil Facebook tidak dapat dibaca');
+  }
+  return { id: p.id, name: p.name, email: p.email || null };
+}
+
+// Cari atau buat akun berdasarkan id penyedia, lalu kembalikan token aplikasi
+async function socialSignIn(provider, profile) {
+  const col = provider === 'google' ? 'google_id' : 'facebook_id';
+  const label = provider === 'google' ? 'Login dengan Google' : 'Login dengan Facebook';
+  const found = await pool.query(`SELECT * FROM users WHERE ${col} = $1`, [profile.id]);
+  let user = found.rows[0];
+  let firstTime = false;
+
+  if (!user) {
+    const ins = await pool.query(
+      `INSERT INTO users (full_name, email, ${col}, auth_provider, is_verified)
+       VALUES ($1, $2, $3, $4, TRUE)
+       RETURNING *`,
+      [profile.name || 'Pengguna', profile.email, profile.id, label]
+    );
+    user = ins.rows[0];
+    firstTime = true;
+  }
+
+  if (firstTime) {
+    await pool.query(
+      'INSERT INTO notifications (user_id, title, message) VALUES ($1, $2, $3)',
+      [user.id, 'Selamat datang!', 'Akun Anda sudah aktif. Yuk pilih meja dan reservasi sekarang.']
+    );
+  }
+  await pool.query(
+    'INSERT INTO notifications (user_id, title, message) VALUES ($1, $2, $3)',
+    [user.id, 'Login berhasil', 'Anda berhasil masuk ke akun Kenneth Resto dari perangkat ini.']
+  );
+
+  return { message: 'Login berhasil', token: signToken(user), user };
+}
+
+router.post('/google', async (req, res) => {
+  try {
+    const idToken = String(req.body.id_token || '');
+    if (!idToken) return res.status(400).json({ message: 'id_token wajib diisi' });
+    const profile = await verifyGoogleToken(idToken);
+    res.json(await socialSignIn('google', profile));
+  } catch (err) {
+    res.status(401).json({ message: err.message });
+  }
+});
+
+router.post('/facebook', async (req, res) => {
+  try {
+    const accessToken = String(req.body.access_token || '');
+    if (!accessToken) return res.status(400).json({ message: 'access_token wajib diisi' });
+    const profile = await verifyFacebookToken(accessToken);
+    res.json(await socialSignIn('facebook', profile));
+  } catch (err) {
+    res.status(401).json({ message: err.message });
   }
 });
 
