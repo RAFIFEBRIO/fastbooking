@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import 'anim.dart';
 
 /// Membatasi lebar halaman (supaya rapi di Chrome) dan menengahkannya.
 class PageWidth extends StatelessWidget {
@@ -53,35 +54,49 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !loading;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(40),
-        boxShadow: enabled
-            ? [
-                BoxShadow(
-                  color: AppColors.brown.withAlpha(70),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                ),
-              ]
-            : null,
-      ),
-      child: FilledButton(
-        onPressed: enabled ? onPressed : null,
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.brown,
-          disabledBackgroundColor: AppColors.brown.withAlpha(140),
-          minimumSize: const Size.fromHeight(58),
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+    return PressScale(
+      enabled: enabled,
+      pressedScale: 0.97,
+      hoverScale: 1.01,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(40),
+          boxShadow: enabled
+              ? [
+                  BoxShadow(
+                    color: AppColors.brown.withAlpha(70),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ]
+              : const [],
         ),
-        child: loading
-            ? const SizedBox(
-                height: 22,
-                width: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-              )
-            : Text(label),
+        child: FilledButton(
+          onPressed: enabled ? onPressed : null,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.brown,
+            disabledBackgroundColor: AppColors.brown.withAlpha(140),
+            minimumSize: const Size.fromHeight(58),
+            shape: const StadiumBorder(),
+            textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            transitionBuilder: (c, a) => FadeTransition(
+              opacity: a,
+              child: ScaleTransition(scale: a, child: c),
+            ),
+            child: loading
+                ? const SizedBox(
+                    key: ValueKey('loading'),
+                    height: 22,
+                    width: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                  )
+                : Text(label, key: ValueKey(label)),
+          ),
+        ),
       ),
     );
   }
@@ -100,26 +115,38 @@ class SocialButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(56),
-        shape: const StadiumBorder(),
-        side: const BorderSide(color: AppColors.border),
-        foregroundColor: AppColors.brownDark,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircleAvatar(
-            radius: 17,
-            backgroundColor: AppColors.cream,
-            child: Text(letter,
-                style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.brown)),
+    return PressScale(
+      pressedScale: 0.96,
+      hoverScale: 1.02,
+      child: Material(
+        color: Colors.white,
+        shape: const StadiumBorder(side: BorderSide(color: AppColors.border)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onPressed,
+          child: Container(
+            height: 56,
+            alignment: Alignment.center,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircleAvatar(
+                  radius: 17,
+                  backgroundColor: AppColors.cream,
+                  child: Text(letter,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w800, color: AppColors.brown)),
+                ),
+                const SizedBox(width: 10),
+                Text(label,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        color: AppColors.brownDark)),
+              ],
+            ),
           ),
-          const SizedBox(width: 10),
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-        ],
+        ),
       ),
     );
   }
@@ -159,7 +186,8 @@ class FieldLabel extends StatelessWidget {
   }
 }
 
-class AppField extends StatelessWidget {
+/// Kolom isian yang menyala (garis dan bayangan) saat difokuskan
+class AppField extends StatefulWidget {
   final TextEditingController controller;
   final String hint;
   final IconData? icon;
@@ -175,37 +203,71 @@ class AppField extends StatelessWidget {
   });
 
   @override
+  State<AppField> createState() => _AppFieldState();
+}
+
+class _AppFieldState extends State<AppField> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          if (icon != null) ...[
-            Icon(icon, color: AppColors.brownDark),
-            const SizedBox(width: 12),
-          ],
-          if (prefix != null) prefix!,
-          Expanded(
-            child: TextField(
-              controller: controller,
-              keyboardType: keyboardType,
-              style: const TextStyle(fontSize: 17),
-              decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: const TextStyle(color: Color(0xFF9C8F84)),
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 19),
+    return Focus(
+      onFocusChange: (f) {
+        if (mounted) setState(() => _focused = f);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        decoration: BoxDecoration(
+          color: _focused ? AppColors.creamSoft : Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: _focused ? AppColors.brown : AppColors.border,
+            width: _focused ? 1.6 : 1,
+          ),
+          boxShadow: _focused
+              ? [
+                  BoxShadow(
+                    color: AppColors.brown.withAlpha(30),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : const [],
+        ),
+        child: Row(
+          children: [
+            if (widget.icon != null) ...[
+              AnimatedScale(
+                scale: _focused ? 1.12 : 1.0,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutBack,
+                child: Icon(
+                  widget.icon,
+                  color: _focused ? AppColors.brown : AppColors.brownDark,
+                ),
+              ),
+              const SizedBox(width: 12),
+            ],
+            if (widget.prefix != null) widget.prefix!,
+            Expanded(
+              child: TextField(
+                controller: widget.controller,
+                keyboardType: widget.keyboardType,
+                style: const TextStyle(fontSize: 17),
+                decoration: InputDecoration(
+                  hintText: widget.hint,
+                  hintStyle: const TextStyle(color: Color(0xFF9C8F84)),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 19),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -257,6 +319,7 @@ void showComingSoon(BuildContext context, String what) {
     SnackBar(content: Text('$what belum tersedia')),
   );
 }
+
 /// Menampilkan pesan mengambang di atas layar (simulasi notifikasi SMS)
 void showOtpBanner(BuildContext context, String code) {
   final overlay = Overlay.of(context);
