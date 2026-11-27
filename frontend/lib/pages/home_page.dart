@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme.dart';
+import '../widgets/anim.dart';
 import '../widgets/common.dart';
 import '../widgets/responsive.dart';
 import 'account_tab.dart';
@@ -39,7 +40,14 @@ class _HomePageState extends State<HomePage> {
       NotificationsTab(active: _index == 2),
       AccountTab(active: _index == 3),
     ];
-    final body = IndexedStack(index: _index, children: pages);
+
+    // IndexedStack menjaga state tiap tab, _TabFade memberi efek saat tab dibuka
+    final body = IndexedStack(
+      index: _index,
+      children: [
+        for (var i = 0; i < pages.length; i++) _TabFade(active: _index == i, child: pages[i]),
+      ],
+    );
 
     // Desktop: menu samping di kiri
     if (Responsive.isDesktop(context)) {
@@ -85,6 +93,55 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
+/// Isi tab memudar dan naik sedikit setiap kali tab dibuka
+class _TabFade extends StatefulWidget {
+  final bool active;
+  final Widget child;
+  const _TabFade({required this.active, required this.child});
+
+  @override
+  State<_TabFade> createState() => _TabFadeState();
+}
+
+class _TabFadeState extends State<_TabFade> with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+  late final Animation<double> _curve;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 380),
+      value: widget.active ? 1 : 0,
+    );
+    _curve = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+  }
+
+  @override
+  void didUpdateWidget(covariant _TabFade old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _curve,
+      child: SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, 0.02), end: Offset.zero).animate(_curve),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class _BottomItem extends StatelessWidget {
   final _NavData data;
   final bool selected;
@@ -95,24 +152,42 @@ class _BottomItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = selected ? AppColors.brownDark : AppColors.textMuted;
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(selected ? data.activeIcon : data.icon, size: 28, color: color),
-              const SizedBox(height: 3),
-              Text(
-                data.label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                  color: color,
+      child: PressScale(
+        pressedScale: 0.92,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  padding: EdgeInsets.symmetric(horizontal: selected ? 22 : 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: selected ? AppColors.cream : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: AnimatedScale(
+                    scale: selected ? 1.12 : 1.0,
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutBack,
+                    child: Icon(selected ? data.activeIcon : data.icon, size: 26, color: color),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 200),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                    color: color,
+                  ),
+                  child: Text(data.label),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -140,32 +215,48 @@ class _SideNav extends StatelessWidget {
             for (var i = 0; i < _navItems.length; i++)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () => onSelect(i),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                    decoration: BoxDecoration(
-                      color: selected == i ? AppColors.cream : Colors.transparent,
+                child: PressScale(
+                  pressedScale: 0.97,
+                  hoverScale: 1.02,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
                       borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          selected == i ? _navItems[i].activeIcon : _navItems[i].icon,
-                          size: 26,
-                          color: selected == i ? AppColors.brown : AppColors.textMuted,
+                      onTap: () => onSelect(i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeOut,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: selected == i ? AppColors.cream : Colors.transparent,
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        const SizedBox(width: 14),
-                        Text(
-                          _navItems[i].label,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: selected == i ? FontWeight.w800 : FontWeight.w500,
-                            color: selected == i ? AppColors.brownDark : AppColors.textMuted,
-                          ),
+                        child: Row(
+                          children: [
+                            AnimatedScale(
+                              scale: selected == i ? 1.12 : 1.0,
+                              duration: const Duration(milliseconds: 250),
+                              curve: Curves.easeOutBack,
+                              child: Icon(
+                                selected == i ? _navItems[i].activeIcon : _navItems[i].icon,
+                                size: 26,
+                                color: selected == i ? AppColors.brown : AppColors.textMuted,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            AnimatedDefaultTextStyle(
+                              duration: const Duration(milliseconds: 200),
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: selected == i ? FontWeight.w800 : FontWeight.w500,
+                                color:
+                                    selected == i ? AppColors.brownDark : AppColors.textMuted,
+                              ),
+                              child: Text(_navItems[i].label),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
