@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../config.dart';
@@ -5,6 +6,7 @@ import '../models/booking_draft.dart';
 import '../services/api_service.dart';
 import '../theme.dart';
 import '../utils/format.dart';
+import '../widgets/anim.dart';
 import '../widgets/common.dart';
 import 'flow_helpers.dart';
 import 'history_page.dart';
@@ -70,142 +72,159 @@ class _SuccessPageState extends State<SuccessPage> {
       codeLabel = 'KODE BOOKING';
     }
 
-    return Column(
+    return Stack(
       children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
-            child: Column(
-              children: [
-                Container(
-                  width: 96,
-                  height: 96,
-                  decoration: const BoxDecoration(
-                    color: AppColors.cream,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 68,
-                      height: 68,
-                      decoration: const BoxDecoration(
-                        color: AppColors.brown,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.check, size: 38, color: Colors.white),
+        Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
+                child: Column(
+                  children: [
+                    const _CheckBadge(),
+                    const SizedBox(height: 14),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 500),
+                      child: Text(paid ? 'Pembayaran Berhasil' : 'Reservasi Berhasil',
+                          textAlign: TextAlign.center, style: heading(30)),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(paid ? 'Pembayaran Berhasil' : 'Reservasi Berhasil',
-                    textAlign: TextAlign.center, style: heading(30)),
-                const SizedBox(height: 6),
-                Text(hint,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.textMuted)),
-                const SizedBox(height: 22),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(28),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withAlpha(24),
-                        blurRadius: 24,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: QrImageView(
-                          data: 'FASTBOOKING|$code',
-                          size: 200,
-                          backgroundColor: Colors.white,
-                          eyeStyle: const QrEyeStyle(
-                            eyeShape: QrEyeShape.square,
-                            color: AppColors.brownDark,
-                          ),
-                          dataModuleStyle: const QrDataModuleStyle(
-                            dataModuleShape: QrDataModuleShape.square,
-                            color: AppColors.brownDark,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(place, textAlign: TextAlign.center, style: heading(34)),
-                      const SizedBox(height: 4),
-                      Text(detail,
+                    const SizedBox(height: 6),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 600),
+                      child: Text(hint,
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: AppColors.textMuted)),
-                      const SizedBox(height: 12),
-                      Text('$codeLabel · $code',
-                          style: const TextStyle(
-                              letterSpacing: 1.4,
-                              fontSize: 13,
-                              color: AppColors.textMuted)),
-                    ],
-                  ),
-                ),
-                if (items.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(child: Text('Pesanan Anda', style: heading(22))),
-                      Text(rupiah(res['total_amount']),
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  for (final raw in items) _itemRow(Map<String, dynamic>.from(raw as Map)),
-                  if (widget.method.isNotEmpty) ...[
-                    const Divider(height: 24, color: AppColors.border),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text('Metode pembayaran',
-                              style: TextStyle(color: AppColors.textMuted)),
+                    ),
+                    const SizedBox(height: 22),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 720),
+                      offset: const Offset(0, 0.12),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(22),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(28),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(24),
+                              blurRadius: 24,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
                         ),
-                        Text(widget.method,
-                            style: const TextStyle(fontWeight: FontWeight.w800)),
+                        child: Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: QrImageView(
+                                data: 'FASTBOOKING|$code',
+                                size: 200,
+                                backgroundColor: Colors.white,
+                                eyeStyle: const QrEyeStyle(
+                                  eyeShape: QrEyeShape.square,
+                                  color: AppColors.brownDark,
+                                ),
+                                dataModuleStyle: const QrDataModuleStyle(
+                                  dataModuleShape: QrDataModuleShape.square,
+                                  color: AppColors.brownDark,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(place, textAlign: TextAlign.center, style: heading(34)),
+                            const SizedBox(height: 4),
+                            Text(detail,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: AppColors.textMuted)),
+                            const SizedBox(height: 12),
+                            Text('$codeLabel · $code',
+                                style: const TextStyle(
+                                    letterSpacing: 1.4,
+                                    fontSize: 13,
+                                    color: AppColors.textMuted)),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (items.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      FadeSlideIn(
+                        delay: const Duration(milliseconds: 880),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text('Pesanan Anda', style: heading(22))),
+                            Text(rupiah(res['total_amount']),
+                                style: const TextStyle(
+                                    fontSize: 17, fontWeight: FontWeight.w800)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      for (var i = 0; i < items.length; i++)
+                        FadeSlideIn(
+                          delay: Duration(milliseconds: 940 + i * 70),
+                          child: _itemRow(Map<String, dynamic>.from(items[i] as Map)),
+                        ),
+                      if (widget.method.isNotEmpty) ...[
+                        const Divider(height: 24, color: AppColors.border),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text('Metode pembayaran',
+                                  style: TextStyle(color: AppColors.textMuted)),
+                            ),
+                            Text(widget.method,
+                                style: const TextStyle(fontWeight: FontWeight.w800)),
+                          ],
+                        ),
                       ],
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            FadeSlideIn(
+              delay: const Duration(milliseconds: 1000),
+              offset: const Offset(0, 0.4),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 14),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: AppColors.border)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PrimaryButton(
+                      label: 'Lihat Pesanan',
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const HistoryPage()),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => goHome(context),
+                      child: const Text('Kembali ke Beranda',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w800, color: AppColors.brownDark)),
                     ),
                   ],
-                ],
-              ],
-            ),
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.fromLTRB(24, 10, 24, 14),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: AppColors.border)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              PrimaryButton(
-                label: 'Lihat Pesanan',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const HistoryPage()),
                 ),
               ),
-              TextButton(
-                onPressed: () => goHome(context),
-                child: const Text('Kembali ke Beranda',
-                    style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.brownDark)),
-              ),
-            ],
-          ),
+            ),
+          ],
+        ),
+        // Konfeti di atas layar
+        const Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 380,
+          child: IgnorePointer(child: _Confetti()),
         ),
       ],
     );
@@ -283,4 +302,200 @@ class _SuccessPageState extends State<SuccessPage> {
       ),
     );
   }
+}
+
+/// Lingkaran dengan centang yang membal, riak, dan garis centang yang tergambar
+class _CheckBadge extends StatefulWidget {
+  const _CheckBadge();
+
+  @override
+  State<_CheckBadge> createState() => _CheckBadgeState();
+}
+
+class _CheckBadgeState extends State<_CheckBadge> with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))
+      ..forward();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final t = _c.value;
+        final pop = Curves.elasticOut.transform((t / 0.55).clamp(0.0, 1.0).toDouble());
+        final ring = Curves.easeOut.transform(((t - 0.1) / 0.9).clamp(0.0, 1.0).toDouble());
+        final check = Curves.easeOutCubic.transform(((t - 0.45) / 0.45).clamp(0.0, 1.0).toDouble());
+        return SizedBox(
+          width: 130,
+          height: 130,
+          child: CustomPaint(painter: _CheckPainter(pop, ring, check)),
+        );
+      },
+    );
+  }
+}
+
+class _CheckPainter extends CustomPainter {
+  final double pop;
+  final double ring;
+  final double check;
+  _CheckPainter(this.pop, this.ring, this.check);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+
+    // Riak yang melebar dan memudar
+    if (ring > 0 && ring < 1) {
+      canvas.drawCircle(
+        c,
+        46 + 18 * ring,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = AppColors.brown.withAlpha(((1 - ring) * 90).round()),
+      );
+    }
+
+    // Lingkaran krem lalu lingkaran cokelat
+    canvas.drawCircle(c, 48 * pop.clamp(0.0, 1.2), Paint()..color = AppColors.cream);
+    canvas.drawCircle(c, 34 * pop.clamp(0.0, 1.2), Paint()..color = AppColors.brown);
+
+    // Garis centang yang tergambar bertahap
+    if (check > 0) {
+      final p1 = c + const Offset(-14, 1);
+      final p2 = c + const Offset(-4, 11);
+      final p3 = c + const Offset(15, -10);
+      final len1 = (p2 - p1).distance;
+      final len2 = (p3 - p2).distance;
+      final drawn = (len1 + len2) * check;
+
+      final path = Path()..moveTo(p1.dx, p1.dy);
+      if (drawn <= len1) {
+        final f = drawn / len1;
+        path.lineTo(p1.dx + (p2.dx - p1.dx) * f, p1.dy + (p2.dy - p1.dy) * f);
+      } else {
+        path.lineTo(p2.dx, p2.dy);
+        final f = (drawn - len1) / len2;
+        path.lineTo(p2.dx + (p3.dx - p2.dx) * f, p2.dy + (p3.dy - p2.dy) * f);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = Colors.white,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CheckPainter old) =>
+      old.pop != pop || old.ring != ring || old.check != check;
+}
+
+class _Particle {
+  final double angle;
+  final double speed;
+  final double size;
+  final double spin;
+  final Color color;
+  const _Particle(this.angle, this.speed, this.size, this.spin, this.color);
+}
+
+/// Letupan konfeti singkat dari atas layar
+class _Confetti extends StatefulWidget {
+  const _Confetti();
+
+  @override
+  State<_Confetti> createState() => _ConfettiState();
+}
+
+class _ConfettiState extends State<_Confetti> with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+  late final List<_Particle> _particles;
+
+  @override
+  void initState() {
+    super.initState();
+    final rnd = math.Random(7);
+    const colors = [
+      AppColors.brown,
+      Color(0xFFC9A27C),
+      AppColors.green,
+      Color(0xFFE8B84B),
+      Color(0xFFD9805F),
+    ];
+    _particles = List.generate(
+      38,
+      (i) => _Particle(
+        -math.pi * (0.1 + 0.8 * rnd.nextDouble()),
+        200 + 260 * rnd.nextDouble(),
+        5 + 6 * rnd.nextDouble(),
+        (rnd.nextDouble() - 0.5) * 12,
+        colors[rnd.nextInt(colors.length)],
+      ),
+    );
+    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))
+      ..forward();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(painter: _ConfettiPainter(_c, _particles));
+  }
+}
+
+class _ConfettiPainter extends CustomPainter {
+  final Animation<double> anim;
+  final List<_Particle> particles;
+  _ConfettiPainter(this.anim, this.particles) : super(repaint: anim);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = anim.value;
+    final origin = Offset(size.width / 2, 92);
+    final fade = 1 - ((t - 0.6) / 0.4).clamp(0.0, 1.0).toDouble();
+    if (fade <= 0) return;
+
+    for (final p in particles) {
+      final dx = math.cos(p.angle) * p.speed * t;
+      final dy = math.sin(p.angle) * p.speed * t + 420 * t * t;
+      canvas.save();
+      canvas.translate(origin.dx + dx, origin.dy + dy);
+      canvas.rotate(p.spin * t);
+      final paint = Paint()..color = p.color.withAlpha((fade * 255).round());
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset.zero, width: p.size, height: p.size * 0.6),
+          const Radius.circular(1.5),
+        ),
+        paint,
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ConfettiPainter old) => true;
 }
