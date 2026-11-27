@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
@@ -30,7 +30,10 @@ Future<void> socialLogin(BuildContext context, SocialProvider provider) async {
   final messenger = ScaffoldMessenger.of(context);
   void say(String m) => messenger
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m)));
+    ..showSnackBar(SnackBar(
+      content: Text(m),
+      duration: const Duration(seconds: 8),
+    ));
 
   if (provider == SocialProvider.facebook) {
     say('Login dengan Facebook belum tersedia');
@@ -71,10 +74,17 @@ Future<void> socialLogin(BuildContext context, SocialProvider provider) async {
       (r) => false,
     );
   } on ApiException catch (e) {
+    debugPrint('[GOOGLE LOGIN] ApiException: ${e.message}');
     say(e.message);
   } catch (e) {
     final m = e.toString();
-    if (m.toLowerCase().contains('cancel')) return;
-    say('Login dengan Google gagal: $m');
+    debugPrint('[GOOGLE LOGIN] $m');
+    if (m.toLowerCase().contains('cancel')) {
+      say('Login Google tidak selesai. Kalau kamu tidak membatalkannya, '
+          'kemungkinan client Android atau SHA-1 di Google Cloud belum benar. '
+          'Detail: $m');
+    } else {
+      say('Login dengan Google gagal: $m');
+    }
   }
 }
