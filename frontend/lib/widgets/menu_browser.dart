@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../config.dart';
 import '../models/cart.dart';
 import '../services/api_service.dart';
 import '../theme.dart';
 import '../utils/format.dart';
+import 'anim.dart';
 import 'common.dart';
 
 /// Daftar menu: tab kategori dan grid. Ketuk menu untuk membuka pop up.
@@ -53,7 +55,9 @@ class _MenuBrowserState extends State<MenuBrowser> {
               onTap: () => setState(() => _cat = c),
               child: MouseRegion(
                 cursor: SystemMouseCursors.click,
-                child: Container(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
                   margin: const EdgeInsets.only(right: 26),
                   padding: const EdgeInsets.only(bottom: 10, top: 6),
                   decoration: BoxDecoration(
@@ -64,13 +68,14 @@ class _MenuBrowserState extends State<MenuBrowser> {
                       ),
                     ),
                   ),
-                  child: Text(
-                    c,
+                  child: AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 250),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
                       color: selected ? AppColors.brownDark : AppColors.textMuted,
                     ),
+                    child: Text(c),
                   ),
                 ),
               ),
@@ -81,82 +86,39 @@ class _MenuBrowserState extends State<MenuBrowser> {
     );
   }
 
-  Widget _card(Map item, double itemW) {
-    final id = (item['id'] as num).toInt();
-    final qty = widget.cart.qtyOf(id);
-    final path = AppConfig.menuItemImage('${item['category_name']}', '${item['image_url']}');
-
-    return GestureDetector(
-      onTap: () => showMenuItemSheet(
-        context,
-        Map<String, dynamic>.from(item),
-        widget.cart,
-      ),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: Image.asset(
-                    path,
-                    width: itemW,
-                    height: itemW,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      width: itemW,
-                      height: itemW,
-                      color: AppColors.cream,
-                      child: const Icon(Icons.restaurant, color: AppColors.brown),
-                    ),
-                  ),
+  /// Kerangka grid saat menu dimuat
+  Widget _skeletonGrid() {
+    return LayoutBuilder(
+      builder: (context, c) {
+        const gap = 16.0;
+        final w = c.maxWidth - widget.hPad * 2;
+        final cols = (w / 190).floor().clamp(2, 5);
+        final itemW = (w - gap * (cols - 1)) / cols;
+        return SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(widget.hPad, 16, widget.hPad, 16),
+          child: Wrap(
+            spacing: gap,
+            runSpacing: 18,
+            children: List.generate(
+              6,
+              (_) => SizedBox(
+                width: itemW,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Skeleton(width: itemW, height: itemW, radius: 20),
+                    const SizedBox(height: 10),
+                    Skeleton(width: itemW * 0.75, height: 15),
+                    const SizedBox(height: 8),
+                    Skeleton(width: itemW * 0.4, height: 13),
+                  ],
                 ),
-                if (qty > 0)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                      padding: const EdgeInsets.symmetric(horizontal: 7),
-                      alignment: Alignment.center,
-                      decoration: const BoxDecoration(
-                        color: AppColors.brown,
-                        borderRadius: BorderRadius.all(Radius.circular(14)),
-                      ),
-                      child: Text(
-                        '$qty',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              '${item['name']}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.25),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              rupiah(item['price']),
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textMuted,
               ),
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -168,28 +130,30 @@ class _MenuBrowserState extends State<MenuBrowser> {
         if (widget.vipNote != null)
           Padding(
             padding: EdgeInsets.fromLTRB(widget.hPad, 12, widget.hPad, 0),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              decoration: BoxDecoration(
-                color: AppColors.cream,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.workspace_premium_outlined,
-                      size: 20, color: AppColors.brown),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      widget.vipNote!,
-                      style: const TextStyle(
-                        color: AppColors.brown,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+            child: FadeSlideIn(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                decoration: BoxDecoration(
+                  color: AppColors.cream,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.workspace_premium_outlined,
+                        size: 20, color: AppColors.brown),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        widget.vipNote!,
+                        style: const TextStyle(
+                          color: AppColors.brown,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -214,7 +178,7 @@ class _MenuBrowserState extends State<MenuBrowser> {
             future: _future,
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
+                return _skeletonGrid();
               }
               if (snap.hasError) {
                 return Center(
@@ -244,6 +208,7 @@ class _MenuBrowserState extends State<MenuBrowser> {
                   return ListenableBuilder(
                     listenable: widget.cart,
                     builder: (context, _) => GridView.builder(
+                      key: ValueKey(_cat),
                       padding: EdgeInsets.fromLTRB(widget.hPad, 16, widget.hPad, 16),
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: cols,
@@ -252,7 +217,20 @@ class _MenuBrowserState extends State<MenuBrowser> {
                         mainAxisExtent: itemW + 84,
                       ),
                       itemCount: items.length,
-                      itemBuilder: (_, i) => _card(items[i] as Map, itemW),
+                      itemBuilder: (_, i) {
+                        final item = Map<String, dynamic>.from(items[i] as Map);
+                        final id = (item['id'] as num).toInt();
+                        return FadeSlideIn(
+                          key: ValueKey('$_cat-$id'),
+                          delay: Duration(milliseconds: 45 * (i % 8)),
+                          child: _MenuCard(
+                            item: item,
+                            itemW: itemW,
+                            qty: widget.cart.qtyOf(id),
+                            onTap: () => showMenuItemSheet(context, item, widget.cart),
+                          ),
+                        );
+                      },
                     ),
                   );
                 },
@@ -265,9 +243,135 @@ class _MenuBrowserState extends State<MenuBrowser> {
   }
 }
 
+/// Kartu menu: foto membesar saat kursor di atasnya, mengecil saat ditekan,
+/// dan badge jumlah memantul saat berubah
+class _MenuCard extends StatefulWidget {
+  final Map<String, dynamic> item;
+  final double itemW;
+  final int qty;
+  final VoidCallback onTap;
+  const _MenuCard({
+    required this.item,
+    required this.itemW,
+    required this.qty,
+    required this.onTap,
+  });
+
+  @override
+  State<_MenuCard> createState() => _MenuCardState();
+}
+
+class _MenuCardState extends State<_MenuCard> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final itemW = widget.itemW;
+    final path = AppConfig.menuItemImage('${item['category_name']}', '${item['image_url']}');
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: PressScale(
+        pressedScale: 0.96,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: _hover
+                          ? [
+                              BoxShadow(
+                                color: AppColors.brown.withAlpha(40),
+                                blurRadius: 16,
+                                offset: const Offset(0, 8),
+                              ),
+                            ]
+                          : const [],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: AnimatedScale(
+                        scale: _hover ? 1.07 : 1.0,
+                        duration: const Duration(milliseconds: 350),
+                        curve: Curves.easeOutCubic,
+                        child: Image.asset(
+                          path,
+                          width: itemW,
+                          height: itemW,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: itemW,
+                            height: itemW,
+                            color: AppColors.cream,
+                            child: const Icon(Icons.restaurant, color: AppColors.brown),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (widget.qty > 0)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: PopIn(
+                        key: ValueKey(widget.qty),
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            color: AppColors.brown,
+                            borderRadius: BorderRadius.all(Radius.circular(14)),
+                          ),
+                          child: Text(
+                            '${widget.qty}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '${item['name']}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.25),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                rupiah(item['price']),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Bar cokelat di bawah: "2 item · Rp ... | Lihat Pesanan".
-/// - Keranjang kosong: tersembunyi, kecuali [emptyAction] diisi (tombol "Lewati")
-///   atau [minOrder] > 0 (bar redup berisi [emptyLabel]).
+/// - Keranjang kosong: tersembunyi, kecuali [emptyAction] diisi (tombol "Lewati").
 /// - [minOrder] > 0: pesanan baru bisa dilanjutkan setelah total mencapai minimal order.
 class CartBar extends StatelessWidget {
   final CartController cart;
@@ -292,7 +396,7 @@ class CartBar extends StatelessWidget {
         final empty = cart.isEmpty;
         final total = cart.total;
         final blocked = minOrder > 0 && total < minOrder;
-                final show = !empty || emptyAction.isNotEmpty;
+        final show = !empty || emptyAction.isNotEmpty;
 
         String label;
         String action;
@@ -313,6 +417,7 @@ class CartBar extends StatelessWidget {
         void handleTap() {
           if (disabled) return;
           if (blocked) {
+            HapticFeedback.mediumImpact();
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
               ..showSnackBar(
@@ -337,8 +442,8 @@ class CartBar extends StatelessWidget {
         );
 
         return AnimatedSize(
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
           alignment: Alignment.bottomCenter,
           child: !show
               ? const SizedBox(width: double.infinity)
@@ -348,34 +453,66 @@ class CartBar extends StatelessWidget {
                     color: Colors.white,
                     border: Border(top: BorderSide(color: AppColors.border)),
                   ),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(40),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.brown.withAlpha(dim ? 25 : 70),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Material(
-                      color: dim ? AppColors.brown.withAlpha(150) : AppColors.brown,
-                      shape: const StadiumBorder(),
-                      child: InkWell(
-                        customBorder: const StadiumBorder(),
-                        onTap: disabled ? null : handleTap,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 19),
-                          child: label.isEmpty
-                              ? Center(child: Text(action, style: textStyleAction))
-                              : Row(
-                                  children: [
-                                    Expanded(child: Text(label, style: textStyleLabel)),
-                                    if (action.isNotEmpty)
-                                      Text(action, style: textStyleAction),
-                                  ],
-                                ),
+                  child: PressScale(
+                    pressedScale: 0.97,
+                    hoverScale: 1.01,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(40),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.brown.withAlpha(dim ? 25 : 70),
+                            blurRadius: 18,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Material(
+                        color: dim ? AppColors.brown.withAlpha(150) : AppColors.brown,
+                        shape: const StadiumBorder(),
+                        child: InkWell(
+                          customBorder: const StadiumBorder(),
+                          onTap: disabled ? null : handleTap,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 19),
+                            child: label.isEmpty
+                                ? Center(child: Text(action, style: textStyleAction))
+                                : Row(
+                                    children: [
+                                      Expanded(
+                                        child: AnimatedSwitcher(
+                                          duration: const Duration(milliseconds: 250),
+                                                                                    layoutBuilder: (current, previous) => Stack(
+                                            alignment: Alignment.centerLeft,
+                                            children: <Widget>[
+                                              ...previous,
+                                              if (current != null) current,
+                                            ],
+                                          ),
+                                          transitionBuilder: (child, anim) => FadeTransition(
+                                            opacity: anim,
+                                            child: SlideTransition(
+                                              position: Tween<Offset>(
+                                                begin: const Offset(0, 0.4),
+                                                end: Offset.zero,
+                                              ).animate(anim),
+                                              child: child,
+                                            ),
+                                          ),
+                                          child: Text(label,
+                                              key: ValueKey(label), style: textStyleLabel),
+                                        ),
+                                      ),
+                                      if (action.isNotEmpty)
+                                        AnimatedSwitcher(
+                                          duration: const Duration(milliseconds: 250),
+                                          child: Text(action,
+                                              key: ValueKey(action), style: textStyleAction),
+                                        ),
+                                    ],
+                                  ),
+                          ),
                         ),
                       ),
                     ),
@@ -438,31 +575,38 @@ class _ItemSheetState extends State<_ItemSheet> {
     }
     final n = _note.text.trim();
     if (n.isNotEmpty) parts.add(n);
+    HapticFeedback.lightImpact();
     widget.cart.add(widget.item, _qty, note: parts.join(' · '));
     Navigator.of(context).pop();
   }
 
   Widget _chip(String label, bool selected, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.cream : Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? AppColors.brown : AppColors.border,
-              width: selected ? 1.6 : 1,
+    return PressScale(
+      pressedScale: 0.94,
+      child: GestureDetector(
+        onTap: onTap,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.cream : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? AppColors.brown : AppColors.border,
+                width: selected ? 1.6 : 1,
+              ),
             ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: selected ? AppColors.brown : AppColors.brownDark,
+            child: AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 220),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: selected ? AppColors.brown : AppColors.brownDark,
+              ),
+              child: Text(label),
             ),
           ),
         ),
@@ -482,7 +626,11 @@ class _ItemSheetState extends State<_ItemSheet> {
             spacing: 10,
             runSpacing: 10,
             children: [
-              for (final o in options) _chip(o, o == value, () => setState(() => onChanged(o))),
+              for (final o in options)
+                _chip(o, o == value, () {
+                  HapticFeedback.selectionClick();
+                  setState(() => onChanged(o));
+                }),
             ],
           ),
         ],
@@ -491,22 +639,27 @@ class _ItemSheetState extends State<_ItemSheet> {
   }
 
   Widget _round(IconData icon, bool enabled, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: enabled ? onTap : null,
-      child: MouseRegion(
-        cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-        child: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white,
-            border: Border.all(color: enabled ? AppColors.brown : AppColors.border, width: 1.4),
-          ),
-          child: Icon(
-            icon,
-            size: 22,
-            color: enabled ? AppColors.brown : const Color(0xFFC9BFB5),
+    return PressScale(
+      enabled: enabled,
+      pressedScale: 0.88,
+      child: GestureDetector(
+        onTap: enabled ? onTap : null,
+        child: MouseRegion(
+          cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+              border: Border.all(color: enabled ? AppColors.brown : AppColors.border, width: 1.4),
+            ),
+            child: Icon(
+              icon,
+              size: 22,
+              color: enabled ? AppColors.brown : const Color(0xFFC9BFB5),
+            ),
           ),
         ),
       ),
@@ -527,16 +680,19 @@ class _ItemSheetState extends State<_ItemSheet> {
           // Tombol tutup
           Padding(
             padding: const EdgeInsets.only(right: 16, bottom: 12),
-            child: Material(
-              color: Colors.white,
-              shape: const CircleBorder(),
-              elevation: 2,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => Navigator.of(context).pop(),
-                child: const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Icon(Icons.close, size: 22, color: AppColors.brownDark),
+            child: PopIn(
+              duration: const Duration(milliseconds: 600),
+              child: Material(
+                color: Colors.white,
+                shape: const CircleBorder(),
+                elevation: 2,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.of(context).pop(),
+                  child: const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Icon(Icons.close, size: 22, color: AppColors.brownDark),
+                  ),
                 ),
               ),
             ),
@@ -562,18 +718,22 @@ class _ItemSheetState extends State<_ItemSheet> {
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: Image.asset(
-                                    path,
-                                    width: 92,
-                                    height: 92,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
+                                PopIn(
+                                  from: 0.7,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(16),
+                                    child: Image.asset(
+                                      path,
                                       width: 92,
                                       height: 92,
-                                      color: AppColors.cream,
-                                      child: const Icon(Icons.restaurant, color: AppColors.brown),
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(
+                                        width: 92,
+                                        height: 92,
+                                        color: AppColors.cream,
+                                        child: const Icon(Icons.restaurant,
+                                            color: AppColors.brown),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -640,14 +800,31 @@ class _ItemSheetState extends State<_ItemSheet> {
                       padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
                       child: Row(
                         children: [
-                          _round(Icons.remove, _qty > 1, () => setState(() => _qty--)),
+                          _round(Icons.remove, _qty > 1, () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _qty--);
+                          }),
                           SizedBox(
                             width: 40,
-                            child: Text('$_qty',
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 180),
+                              transitionBuilder: (c, a) => ScaleTransition(
+                                scale: a,
+                                child: FadeTransition(opacity: a, child: c),
+                              ),
+                              child: Text(
+                                '$_qty',
+                                key: ValueKey(_qty),
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                                style: const TextStyle(
+                                    fontSize: 18, fontWeight: FontWeight.w800),
+                              ),
+                            ),
                           ),
-                          _round(Icons.add, true, () => setState(() => _qty++)),
+                          _round(Icons.add, true, () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _qty++);
+                          }),
                           const SizedBox(width: 14),
                           Expanded(
                             child: PrimaryButton(
