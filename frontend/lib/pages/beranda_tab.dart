@@ -6,6 +6,7 @@ import '../config.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../theme.dart';
+import '../widgets/anim.dart';
 import '../widgets/responsive.dart';
 import 'reservation_page.dart';
 
@@ -71,98 +72,116 @@ class _BerandaTabState extends State<BerandaTab> {
               padding: const EdgeInsets.only(top: 8, bottom: 28),
               children: [
                 // Sapaan dan lonceng
-                pad(
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Halo, $firstName',
-                          style: const TextStyle(
-                            color: AppColors.brownDark,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
+                FadeSlideIn(
+                  child: pad(
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Halo, $firstName',
+                            style: const TextStyle(
+                              color: AppColors.brownDark,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
-                      IconButton(
-                        onPressed: widget.onOpenNotifications,
-                        icon: const Icon(Icons.notifications_none, size: 30),
-                        color: AppColors.brownDark,
-                      ),
-                    ],
+                        PressScale(
+                          pressedScale: 0.85,
+                          child: IconButton(
+                            onPressed: widget.onOpenNotifications,
+                            icon: const Icon(Icons.notifications_none, size: 30),
+                            color: AppColors.brownDark,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
 
                 // Slider paket: full dari tepi kiri sampai tepi kanan
-                FutureBuilder<List<dynamic>>(
-                  future: _paketFuture,
-                  builder: (context, snap) {
-                    if (snap.connectionState == ConnectionState.waiting) {
-                      return const SizedBox(
-                        height: 200,
-                        child: Center(child: CircularProgressIndicator()),
-                      );
-                    }
-                    if (snap.hasError) {
-                      return pad(_ErrorBox(message: '${snap.error}', onRetry: _refresh));
-                    }
-                    return PaketSlider(items: snap.data!, wide: wide);
-                  },
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 90),
+                  child: FutureBuilder<List<dynamic>>(
+                    future: _paketFuture,
+                    builder: (context, snap) {
+                      if (snap.connectionState == ConnectionState.waiting) {
+                        return const Skeleton(
+                          width: double.infinity,
+                          height: 200,
+                          radius: 0,
+                        );
+                      }
+                      if (snap.hasError) {
+                        return pad(_ErrorBox(message: '${snap.error}', onRetry: _refresh));
+                      }
+                      return PaketSlider(items: snap.data!, wide: wide);
+                    },
+                  ),
                 ),
                 const SizedBox(height: 28),
 
                 // Judul meja
-                pad(
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(child: Text('Meja Tersedia', style: heading(wide ? 30 : 26))),
-                      const Text('Hari ini · 2 tamu',
-                          style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-                    ],
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 180),
+                  child: pad(
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(child: Text('Meja Tersedia', style: heading(wide ? 30 : 26))),
+                        const Text('Hari ini · 2 tamu',
+                            style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
 
                 // Tab area
-                pad(
-                  Row(
-                    children: _areas.map((a) {
-                      final selected = a == _area;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 26),
-                        child: GestureDetector(
-                          onTap: () => setState(() {
-                            _area = a;
-                            _loadTables();
-                          }),
-                          child: MouseRegion(
-                            cursor: SystemMouseCursors.click,
-                            child: Container(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(
-                                    color: selected ? AppColors.brown : Colors.transparent,
-                                    width: 2,
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 250),
+                  child: pad(
+                    Row(
+                      children: _areas.map((a) {
+                        final selected = a == _area;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 26),
+                          child: GestureDetector(
+                            onTap: () => setState(() {
+                              _area = a;
+                              _loadTables();
+                            }),
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                curve: Curves.easeOut,
+                                padding: const EdgeInsets.only(bottom: 8),
+                                decoration: BoxDecoration(
+                                  border: Border(
+                                    bottom: BorderSide(
+                                      color: selected ? AppColors.brown : Colors.transparent,
+                                      width: 2,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              child: Text(
-                                a,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                                  color: selected ? AppColors.brownDark : AppColors.textMuted,
+                                child: AnimatedDefaultTextStyle(
+                                  duration: const Duration(milliseconds: 250),
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                                    color: selected ? AppColors.brownDark : AppColors.textMuted,
+                                  ),
+                                  child: Text(a),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      );
-                    }).toList(),
+                        );
+                      }).toList(),
+                    ),
                   ),
                 ),
                 pad(const Divider(height: 1, color: AppColors.border)),
@@ -172,10 +191,7 @@ class _BerandaTabState extends State<BerandaTab> {
                   future: _tablesFuture,
                   builder: (context, snap) {
                     if (snap.connectionState == ConnectionState.waiting) {
-                      return const Padding(
-                        padding: EdgeInsets.all(40),
-                        child: Center(child: CircularProgressIndicator()),
-                      );
+                      return pad(const _TableSkeletonList());
                     }
                     if (snap.hasError) {
                       return pad(_ErrorBox(message: '${snap.error}', onRetry: _refresh));
@@ -199,10 +215,14 @@ class _BerandaTabState extends State<BerandaTab> {
                             spacing: gap,
                             runSpacing: gap,
                             children: [
-                              for (final t in tables)
+                              for (var i = 0; i < tables.length; i++)
                                 SizedBox(
                                   width: cardW,
-                                  child: TableCard(table: t, boxed: true),
+                                  child: FadeSlideIn(
+                                    key: ValueKey('t-${tables[i]['id']}-$_area'),
+                                    delay: Duration(milliseconds: 60 * (i % 8)),
+                                    child: TableCard(table: tables[i], boxed: true),
+                                  ),
                                 ),
                             ],
                           ),
@@ -215,7 +235,11 @@ class _BerandaTabState extends State<BerandaTab> {
                       Column(
                         children: [
                           for (var i = 0; i < tables.length; i++) ...[
-                            TableCard(table: tables[i]),
+                            FadeSlideIn(
+                              key: ValueKey('t-${tables[i]['id']}-$_area'),
+                              delay: Duration(milliseconds: 60 * (i % 8)),
+                              child: TableCard(table: tables[i]),
+                            ),
                             if (i < tables.length - 1)
                               const Divider(height: 1, color: AppColors.border),
                           ],
@@ -228,6 +252,44 @@ class _BerandaTabState extends State<BerandaTab> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Kerangka kartu meja saat data dimuat
+class _TableSkeletonList extends StatelessWidget {
+  const _TableSkeletonList();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: List.generate(
+        3,
+        (_) => const Padding(
+          padding: EdgeInsets.symmetric(vertical: 16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Skeleton(width: 108, height: 108, radius: 20),
+              SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Skeleton(width: 170, height: 18),
+                    SizedBox(height: 10),
+                    Skeleton(width: 210, height: 14),
+                    SizedBox(height: 10),
+                    Skeleton(width: 120, height: 14),
+                    SizedBox(height: 14),
+                    Skeleton(width: 130, height: 40, radius: 30),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -273,8 +335,8 @@ class _PaketSliderState extends State<PaketSlider> {
     if (_controller.hasClients) {
       _controller.animateToPage(
         target,
-        duration: const Duration(milliseconds: 450),
-        curve: Curves.easeInOut,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOutCubic,
       );
     }
     if (restart) _startTimer();
@@ -289,6 +351,13 @@ class _PaketSliderState extends State<PaketSlider> {
     WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
 
+  double _pageValue() {
+    if (_controller.hasClients && _controller.position.haveDimensions) {
+      return _controller.page ?? _index.toDouble();
+    }
+    return _index.toDouble();
+  }
+
   @override
   void dispose() {
     _timer?.cancel();
@@ -297,16 +366,20 @@ class _PaketSliderState extends State<PaketSlider> {
   }
 
   Widget _arrow(IconData icon, VoidCallback onTap) {
-    return Material(
-      color: Colors.white.withAlpha(225),
-      shape: const CircleBorder(),
-      elevation: 2,
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(9),
-          child: Icon(icon, size: 24, color: AppColors.brownDark),
+    return PressScale(
+      pressedScale: 0.88,
+      hoverScale: 1.08,
+      child: Material(
+        color: Colors.white.withAlpha(225),
+        shape: const CircleBorder(),
+        elevation: 2,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(9),
+            child: Icon(icon, size: 24, color: AppColors.brownDark),
+          ),
         ),
       ),
     );
@@ -337,7 +410,7 @@ class _PaketSliderState extends State<PaketSlider> {
                 onPageChanged: (i) => setState(() => _index = i),
                 itemBuilder: (context, i) {
                   final item = widget.items[i];
-                  return Padding(
+                  final image = Padding(
                     padding: EdgeInsets.symmetric(horizontal: gap),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(radius),
@@ -348,6 +421,18 @@ class _PaketSliderState extends State<PaketSlider> {
                         height: double.infinity,
                       ),
                     ),
+                  );
+                  // Banner di tengah sedikit lebih besar dan jelas daripada tetangganya
+                  return AnimatedBuilder(
+                    animation: _controller,
+                    child: image,
+                    builder: (context, child) {
+                      final d = (_pageValue() - i).abs().clamp(0.0, 1.0).toDouble();
+                      return Transform.scale(
+                        scale: 1 - (wide ? 0.07 : 0.03) * d,
+                        child: Opacity(opacity: 1 - 0.25 * d, child: child),
+                      );
+                    },
                   );
                 },
               ),
@@ -369,7 +454,8 @@ class _PaketSliderState extends State<PaketSlider> {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
                             child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 250),
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeOutCubic,
                               width: i == _index ? 22 : 7,
                               height: 7,
                               decoration: BoxDecoration(
@@ -413,7 +499,8 @@ class _PaketSliderState extends State<PaketSlider> {
   }
 }
 
-/// Kartu meja: seluruh area kartu bisa diklik untuk membuka halaman reservasi
+/// Kartu meja: seluruh area kartu bisa diklik. Terangkat dan fotonya membesar
+/// saat kursor di atasnya, serta mengecil sedikit saat ditekan.
 class TableCard extends StatefulWidget {
   final Map<String, dynamic> table;
   final bool boxed;
@@ -425,6 +512,7 @@ class TableCard extends StatefulWidget {
 
 class _TableCardState extends State<TableCard> {
   bool _hover = false;
+  bool _pressed = false;
 
   void _open() {
     Navigator.of(context).push(
@@ -439,11 +527,16 @@ class _TableCardState extends State<TableCard> {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(20),
-          child: Image.asset(
-            AppConfig.mejaImage(table['image_url']),
-            width: 108,
-            height: 108,
-            fit: BoxFit.cover,
+          child: AnimatedScale(
+            scale: _hover ? 1.08 : 1.0,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+            child: Image.asset(
+              AppConfig.mejaImage(table['image_url']),
+              width: 108,
+              height: 108,
+              fit: BoxFit.cover,
+            ),
           ),
         ),
         const SizedBox(width: 14),
@@ -502,35 +595,42 @@ class _TableCardState extends State<TableCard> {
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+      child: AnimatedScale(
+        scale: _pressed ? 0.98 : 1.0,
+        duration: const Duration(milliseconds: 140),
         curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          color: _hover ? AppColors.creamSoft : Colors.white,
-          borderRadius: radius,
-          border: widget.boxed
-              ? Border.all(color: _hover ? AppColors.brown : AppColors.border)
-              : null,
-          boxShadow: widget.boxed && _hover
-              ? [
-                  BoxShadow(
-                    color: AppColors.brown.withAlpha(30),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ]
-              : null,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          transform: Matrix4.translationValues(0, _hover ? -3 : 0, 0),
+          decoration: BoxDecoration(
+            color: _hover ? AppColors.creamSoft : Colors.white,
             borderRadius: radius,
-            onTap: _open,
-            child: Padding(
-              padding: widget.boxed
-                  ? const EdgeInsets.all(14)
-                  : const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
-              child: _content(),
+            border: widget.boxed
+                ? Border.all(color: _hover ? AppColors.brown : AppColors.border)
+                : null,
+            boxShadow: _hover
+                ? [
+                    BoxShadow(
+                      color: AppColors.brown.withAlpha(widget.boxed ? 34 : 18),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: radius,
+              onTap: _open,
+              onHighlightChanged: (v) => setState(() => _pressed = v),
+              child: Padding(
+                padding: widget.boxed
+                    ? const EdgeInsets.all(14)
+                    : const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
+                child: _content(),
+              ),
             ),
           ),
         ),
