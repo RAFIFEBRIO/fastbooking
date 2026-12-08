@@ -15,6 +15,7 @@ app.use('/api/payments', require('./routes/payments'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/orders', require('./routes/orders'));
+app.use('/api/kasir', require('./routes/kasir'));
 
 // Tes server dan koneksi database
 app.get('/api/health', async (req, res) => {
