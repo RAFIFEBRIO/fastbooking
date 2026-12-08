@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import 'home_page.dart';
+import 'app_home.dart';
 import 'register_page.dart';
 
 double _iv(double t, double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0).toDouble();
@@ -71,7 +71,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 700),
         pageBuilder: (_, __, ___) =>
-            auth.isLoggedIn ? const HomePage() : const RegisterPage(),
+            auth.isLoggedIn ? const AppHome() : const RegisterPage(),
         transitionsBuilder: (_, animation, __, child) {
           final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
           return FadeTransition(

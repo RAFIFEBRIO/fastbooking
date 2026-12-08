@@ -6,7 +6,7 @@ import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import 'home_page.dart';
+import 'app_home.dart';
 
 class OtpPage extends StatefulWidget {
   final String phone;
@@ -83,7 +83,7 @@ class _OtpPageState extends State<OtpPage> {
           );
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const HomePage()),
+        MaterialPageRoute(builder: (_) => const AppHome()),
         (route) => false,
       );
     } on ApiException catch (e) {

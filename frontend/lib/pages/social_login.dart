@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import '../config.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
-import 'home_page.dart';
+import 'app_home.dart';
 
 enum SocialProvider { google, facebook }
 
@@ -70,7 +70,7 @@ Future<void> socialLogin(BuildContext context, SocialProvider provider) async {
       Map<String, dynamic>.from(data['user'] as Map),
     );
     navigator.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const HomePage()),
+      MaterialPageRoute(builder: (_) => const AppHome()),
       (r) => false,
     );
   } on ApiException catch (e) {

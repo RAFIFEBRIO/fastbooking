@@ -8,6 +8,10 @@ class AuthProvider extends ChangeNotifier {
 
   bool get isLoggedIn => ApiService.token != null && user != null;
 
+  /// Peran akun: 'user' (pelanggan) atau 'kasir'. Sesi lama tanpa peran dianggap 'user'.
+  String get role => (user?['role'] as String?) ?? 'user';
+  bool get isKasir => role == 'kasir';
+
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     ApiService.token = prefs.getString('token');

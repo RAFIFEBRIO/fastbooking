@@ -166,4 +166,11 @@ class ApiService {
   static Future<void> markNotificationRead(int id) async {
     await patch('/notifications/$id/read');
   }
+
+  // ---- Kasir ----
+  static Future<Map<String, dynamic>> kasirDashboard({String date = 'today'}) async =>
+      Map<String, dynamic>.from(await get('/kasir/dashboard?date=${Uri.encodeQueryComponent(date)}'));
+
+  static Future<Map<String, dynamic>> kasirOrderDetail(String kind, int id) async =>
+      Map<String, dynamic>.from(await get('/kasir/orders/$kind/$id'));
 }
